@@ -201,7 +201,7 @@ export async function onRequest(
     }
 
     const guideUrl =
-      "https://drive.google.com/file/d/1MjRHcNaj8riFOgyb99DNzQ6tsnAUiZLa/view?usp=sharing";
+      "https://ganjingcampus.org/download/30-minute-family-screen-reset.pdf";
 
     // Add contact to Brevo list
     const contactAdded = await addContactToBrevo(email, firstName, apiKey, listId);

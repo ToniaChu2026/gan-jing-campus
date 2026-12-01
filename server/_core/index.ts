@@ -47,7 +47,7 @@ async function startServer() {
         return res.status(400).json({ error: "Please enter a valid email address" });
       }
 
-      const guideUrl = "https://drive.google.com/file/d/1MjRHcNaj8riFOgyb99DNzQ6tsnAUiZLa/view?usp=sharing";
+      const guideUrl = "https://ganjingcampus.org/download/30-minute-family-screen-reset.pdf";
       const name = firstName || "Parent";
 
       // Add contact to Brevo list

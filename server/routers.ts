@@ -6,7 +6,7 @@ import { z } from "zod";
 import { addContactToBrevo, sendGuideEmail } from "./brevo";
 import { notifyOwner } from "./_core/notification";
 
-const GUIDE_URL = "https://drive.google.com/file/d/1MjRHcNaj8riFOgyb99DNzQ6tsnAUiZLa/view?usp=sharing";
+const GUIDE_URL = "https://ganjingcampus.org/download/30-minute-family-screen-reset.pdf";
 
 export const appRouter = router({
   system: systemRouter,

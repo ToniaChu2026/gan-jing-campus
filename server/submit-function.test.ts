@@ -69,6 +69,9 @@ describe("POST /api/submit (Cloudflare Pages Function)", () => {
     const [emailUrl, emailInit] = fetchMock.mock.calls[1];
     expect(emailUrl).toBe("https://api.brevo.com/v3/smtp/email");
     expect(JSON.parse(emailInit.body).to).toEqual([{ email: "parent@example.com", name: "Ann" }]);
+    expect(JSON.parse(emailInit.body).htmlContent).toContain(
+      "https://ganjingcampus.org/download/30-minute-family-screen-reset.pdf"
+    );
   });
 
   it("strips links and markup from the first name before it reaches any email", async () => {

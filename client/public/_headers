@@ -7,3 +7,7 @@
 # Vite fingerprints everything under /assets, so it can be cached forever
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The free guide is for people who signed up: keep the PDF out of search results
+/download/*
+  X-Robots-Tag: noindex
