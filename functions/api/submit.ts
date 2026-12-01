@@ -22,6 +22,40 @@ interface BrevoResponse {
   message?: string;
 }
 
+const REPLY_TO = { email: "creators@ganjingworld.com", name: "Gan Jing Campus" };
+const MAX_EMAIL_LENGTH = 254;
+const MAX_NAME_LENGTH = 40;
+
+/** Basic shape check: something@domain.tld, no spaces. */
+function isValidEmail(email: unknown): email is string {
+  return (
+    typeof email === "string" &&
+    email.length <= MAX_EMAIL_LENGTH &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  );
+}
+
+/**
+ * Keep only characters that belong in a first name (letters, accents, spaces,
+ * apostrophes, hyphens). The name is echoed into emails sent to whatever
+ * address was typed in, so links, markup and dots must not get through, or
+ * the form could be used to send spam from our Brevo account.
+ */
+function cleanFirstName(firstName: unknown): string | undefined {
+  if (typeof firstName !== "string") return undefined;
+  const cleaned = firstName
+    .replace(/[^\p{L}\p{M}' -]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_NAME_LENGTH)
+    .trim();
+  return cleaned || undefined;
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
 /**
  * Add contact to Brevo list
  */
@@ -74,6 +108,8 @@ async function sendGuideEmail(
 ): Promise<boolean> {
   try {
     const name = firstName || "Parent";
+    const safeName = escapeHtml(name);
+    const safeUrl = escapeHtml(guideUrl);
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
@@ -86,11 +122,13 @@ async function sendGuideEmail(
           name: "Gan Jing Campus",
           email: "noreply@ganjingcampus.org",
         },
+        replyTo: REPLY_TO,
         subject: "Your 30-Minute Family Screen Reset Guide",
         htmlContent: `
-          <h2>Hi ${name},</h2>
+          <h2>Hi ${safeName},</h2>
           <p>Thank you for your interest in the 30-Minute Family Screen Reset guide!</p>
-          <p>You can access your guide here: <a href="${guideUrl}">${guideUrl}</a></p>
+          <p><a href="${safeUrl}" style="display:inline-block;background:#E79E24;color:#ffffff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold">Download the guide (PDF)</a></p>
+          <p>Or open this link: <a href="${safeUrl}">${safeUrl}</a></p>
           <p>We hope this resource helps your family build healthier digital habits.</p>
           <p>Best regards,<br>Gan Jing Campus Team</p>
         `,
@@ -148,10 +186,11 @@ export async function onRequest(
   try {
     // Parse request body
     const body: SubmitRequest = await request.json();
-    const { email, firstName } = body;
+    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    const firstName = cleanFirstName(body?.firstName);
 
     // Validate email
-    if (!email || !email.includes("@")) {
+    if (!isValidEmail(email)) {
       return new Response(
         JSON.stringify({ error: "Please enter a valid email address" }),
         {

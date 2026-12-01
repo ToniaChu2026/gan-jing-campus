@@ -71,6 +71,38 @@ describe("POST /api/submit (Cloudflare Pages Function)", () => {
     expect(JSON.parse(emailInit.body).to).toEqual([{ email: "parent@example.com", name: "Ann" }]);
   });
 
+  it("strips links and markup from the first name before it reaches any email", async () => {
+    const res = await onRequest({
+      request: post({ email: "parent@example.com", firstName: '<a href="https://evil.example">Win</a> Ann' }),
+      env,
+    });
+    expect(res.status).toBe(200);
+    const contact = JSON.parse(fetchMock.mock.calls[0][1].body);
+    const mail = JSON.parse(fetchMock.mock.calls[1][1].body);
+    const name: string = contact.attributes.FIRSTNAME;
+    expect(name).toMatch(/^[\p{L}' -]+$/u); // no <, >, quotes, ":", "/" or "." left
+    expect(name.length).toBeLessThanOrEqual(40);
+    expect(mail.to[0].name).toBe(name);
+    expect(mail.htmlContent).not.toContain("evil.example");
+    expect(mail.htmlContent).not.toContain("<a href=\"https://evil");
+  });
+
+  it("rejects malformed and overlong emails", async () => {
+    for (const email of ["a@b", "a b@c.com", `${"x".repeat(250)}@b.com`, 42]) {
+      const res = await onRequest({ request: post({ email }), env });
+      expect(res.status).toBe(400);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sets a Reply-To that reaches the team", async () => {
+    await onRequest({ request: post({ email: "parent@example.com" }), env });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).replyTo).toEqual({
+      email: "creators@ganjingworld.com",
+      name: "Gan Jing Campus",
+    });
+  });
+
   it("returns an error (and sends no email) when the contact can't be saved", async () => {
     fetchMock.mockResolvedValue(new Response("boom", { status: 500 }));
     const res = await onRequest({ request: post({ email: "parent@example.com" }), env });
